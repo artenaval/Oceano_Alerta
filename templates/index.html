@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oceano Alerta • Boia RJ-4 Cotunduba</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #e7f3ee;
+      --surface: #ffffff;
+      --surface-border: #c6dfd3;
+      --heading: #052e22;
+      --teal: #0d7a5f;
+      --accent: #34d399;
+      --text: #0f241c;
+      --muted: #476358;
+      --badge-bg: #d1fae5;
+      --badge-text: #065f46;
+      --countdown-bg: #dcfce7;
+      --countdown-text: #14532d;
+      --flash-bg: #a7f3d0;
+      --nav-active-bg: #d1fae5;
+      --nav-active-text: #064e3b;
+      --verde: #15803d;
+      --amarelo: #b45309;
+      --vermelho: #b91c1c;
+      --radius: 16px;
+    }
+
+    body.dark {
+      --bg: #041510;
+      --surface: #09241c;
+      --surface-border: #184537;
+      --heading: #f0fdf4;
+      --teal: #10b981;
+      --accent: #34d399;
+      --text: #e2f1ea;
+      --muted: #8fb3a3;
+      --badge-bg: #103c2f;
+      --badge-text: #a7f3d0;
+      --countdown-bg: #0c3b28;
+      --countdown-text: #6ee7b7;
+      --flash-bg: #14532d;
+      --nav-active-bg: #103c2f;
+      --nav-active-text: #34d399;
+      --verde: #22c55e;
+      --amarelo: #f59e0b;
+      --vermelho: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Cabeçalho compacto em verde marinho */
+    .topbar {
+      background: linear-gradient(135deg, #052e22, #0d6e52);
+      color: #fff;
+      padding: 12px 14px 14px;
+      border-bottom-left-radius: 18px;
+      border-bottom-right-radius: 18px;
+      box-shadow: 0 4px 16px rgba(4, 21, 16, 0.32);
+    }
+
+    .topbar-inner { max-width: 860px; margin: 0 auto; }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 1.25rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.2px; }
+    .brand small { display: block; font-size: 0.74rem; opacity: 0.9; margin-top: 2px; }
+
+    .btn-theme {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    /* Barra de controles compacta */
+    .toolbar {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .buoy-pill {
+      flex: 1;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .buoy-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      height: 36px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #052e22;
+      white-space: nowrap;
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    main { max-width: 860px; margin: 14px auto 0; padding: 0 14px; }
+
+    /* Barra de sincronização */
+    .sync-box {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      transition: background-color 0.4s ease;
+    }
+    .sync-box.flash { background-color: var(--flash-bg); }
+    .sync-item strong { color: var(--heading); }
+    .sync-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--verde); margin-right: 6px;
+    }
+    .sync-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .sync-badge {
+      background: var(--badge-bg); color: var(--badge-text);
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.75rem;
+    }
+    .sync-badge.countdown { background: var(--countdown-bg); color: var(--countdown-text); }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* 4 cards individuais com alto contraste e números maiores */
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .param-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-top: 6px solid var(--teal);
+      border-radius: 14px;
+      padding: 16px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .param-card.verde { border-top-color: var(--verde); }
+    .param-card.amarelo { border-top-color: var(--amarelo); }
+    .param-card.vermelho { border-top-color: var(--vermelho); }
+
+    .param-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .param-value {
+      font-size: 2.25rem;
+      font-weight: 900;
+      color: var(--heading);
+      margin: 8px 0 10px;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+    }
+    .param-value small {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0;
+    }
+
+    .param-tag {
+      align-self: flex-start;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #fff;
+      background: var(--teal);
+    }
+    .param-tag.verde { background: var(--verde); }
+    .param-tag.amarelo { background: var(--amarelo); }
+    .param-tag.vermelho { background: var(--vermelho); }
+
+    /* Cards de diagnóstico abaixo */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-left: 7px solid var(--teal);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    .card.verde { border-left-color: var(--verde); }
+    .card.amarelo { border-left-color: var(--amarelo); }
+    .card.vermelho { border-left-color: var(--vermelho); }
+
+    .label { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; }
+    .pill {
+      display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 800; color: #fff; background: var(--teal);
+    }
+    .pill.verde { background: var(--verde); }
+    .pill.amarelo { background: var(--amarelo); }
+    .pill.vermelho { background: var(--vermelho); }
+
+    .big { font-size: 2.1rem; font-weight: 900; color: var(--heading); margin: 10px 0 6px; }
+    .desc { font-size: 0.94rem; line-height: 1.45; color: var(--text); }
+
+    /* Painéis empilhados de gráficos */
+    .charts-stack { display: flex; flex-direction: column; gap: 14px; }
+
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .chart-header { margin-bottom: 10px; }
+    .chart-header h2 { font-size: 1rem; color: var(--heading); margin-bottom: 2px; }
+    .chart-header p { font-size: 0.8rem; color: var(--muted); }
+
+    .chart-wrap { position: relative; height: 260px; width: 100%; }
+
+    /* Guia do Mar */
+    .guia-item {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    .guia-item h3 { font-size: 1rem; color: var(--heading); margin-bottom: 6px; }
+    .guia-item p { font-size: 0.9rem; line-height: 1.45; color: var(--text); }
+    .guia-list {
+      list-style: none;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+    .guia-list li { display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot.verde { background: var(--verde); }
+    .dot.amarelo { background: var(--amarelo); }
+    .dot.vermelho { background: var(--vermelho); }
+
+    /* Navegação inferior */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--surface-border);
+      display: flex; justify-content: center; gap: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+      z-index: 50;
+    }
+    .nav-btn {
+      flex: 1; max-width: 240px; padding: 10px; border: none; border-radius: 10px;
+      background: transparent; color: var(--muted); font-weight: 800; font-size: 0.9rem; cursor: pointer;
+    }
+    .nav-btn.active { background: var(--nav-active-bg); color: var(--nav-active-text); }
+
+    @media (max-width: 600px) {
+      .chart-wrap { height: 220px; }
+      .param-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .param-value { font-size: 1.95rem; }
+      .sync-item:last-child { text-align: left !important; }
+      .sync-badges { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3" fill="#34d399"/>
+              <path d="M12 11v4" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+              <path d="M3 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 2-2" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+              <path d="M3 20c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 2-2" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Oceano Alerta</h1>
+            <small>Aplicativo criado por: Marcos Paulo RU: 4879597</small>
+          </div>
+        </div>
+        <button class="btn-theme" id="btn-theme" title="Alternar tema claro/escuro">🌙 Escuro</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="buoy-pill">
+          <span class="buoy-dot"></span>
+          <span>Boia RJ-4 • Ilha de Cotunduba</span>
+        </div>
+        <button class="btn btn-primary" id="btn-atualizar">Atualizar</button>
+        <label class="btn btn-outline" for="input-csv">CSV</label>
+        <input type="file" id="input-csv" accept=".csv" style="display:none">
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="sync-box" id="sync-box">
+      <div class="sync-item">
+        <span class="sync-dot"></span>
+        <strong id="info-boia">Boia SiMCosta RJ-4 — Ilha de Cotunduba</strong><br>
+        <span>Última leitura do sensor: <strong id="info-sensor">--</strong></span>
+      </div>
+      <div class="sync-item" style="text-align: right;">
+        <div class="sync-badges">
+          <span class="sync-badge" id="info-passado">Atualizado há --</span>
+          <span class="sync-badge countdown" id="info-proxima">Próxima em 05m 00s</span>
+        </div>
+        <div style="margin-top: 4px;" id="info-origem">Fonte: --</div>
+      </div>
+    </div>
+
+    <section id="tab-boletim" class="tab-pane active">
+      <div class="param-grid">
+        <article class="param-card" id="card-temp">
+          <div class="param-title">Temperatura (CTD)</div>
+          <div class="param-value"><span id="val-temp">--</span> <small>°C</small></div>
+          <span class="param-tag" id="tag-temp">--</span>
+        </article>
+
+        <article class="param-card" id="card-sal">
+          <div class="param-title">Salinidade</div>
+          <div class="param-value"><span id="val-sal">--</span> <small>psu</small></div>
+          <span class="param-tag" id="tag-sal">--</span>
+        </article>
+
+        <article class="param-card" id="card-chl">
+          <div class="param-title">Clorofila</div>
+          <div class="param-value"><span id="val-chl">--</span> <small>µg/L</small></div>
+          <span class="param-tag" id="tag-chl">--</span>
+        </article>
+
+        <article class="param-card" id="card-turb">
+          <div class="param-title">Turbidez</div>
+          <div class="param-value"><span id="val-turb">--</span> <small>NTU</small></div>
+          <span class="param-tag" id="tag-turb">--</span>
+        </article>
+      </div>
+
+      <div class="cards">
+        <article class="card" id="card-pesca">
+          <div class="label">Semáforo de Pesca (Tempo Real)</div>
+          <div class="pill" id="pill-pesca">--</div>
+          <div class="big" id="val-indice">-- / 10</div>
+          <p class="desc" id="txt-pesca">Carregando leitura atual de temperatura e salinidade...</p>
+        </article>
+
+        <article class="card" id="card-amb">
+          <div class="label">Qualidade da Água (Tempo Real)</div>
+          <div class="pill" id="pill-amb">--</div>
+          <div class="big" id="val-status-amb">--</div>
+          <p class="desc" id="txt-amb">Carregando leitura atual de clorofila e turbidez...</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="tab-graficos" class="tab-pane">
+      <div class="charts-stack">
+        <div class="chart-box">
+          <div class="chart-header">
+            <h2>Pesca: Temperatura e Salinidade</h2>
+            <p>Evolução recente das condições térmicas (°C) e salinas (psu)</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="grafico-pesca"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-header">
+            <h2>Qualidade da Água: Clorofila e Turbidez</h2>
+            <p>Evolução recente de microalgas (µg/L) e transparência da água (NTU)</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="grafico-ambiental"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-guia" class="tab-pane">
+      <div class="guia-item">
+        <h3>Como funciona o Semáforo de Pesca (0 a 10)</h3>
+        <p>
+          O aplicativo cruza a <strong>Temperatura</strong> (peso de 70%, ideal perto de 21,5 °C)
+          e a <strong>Salinidade</strong> (peso de 30%, ideal perto de 35 psu) da última leitura da boia
+          <strong>RJ-4 (Ilha de Cotunduba)</strong> para gerar uma nota de 0 a 10:
+        </p>
+        <ul class="guia-list">
+          <li><span class="dot verde"></span><strong>Verde (7,5 a 10):</strong> Ótimo para pesca — água na faixa ideal para cardumes.</li>
+          <li><span class="dot amarelo"></span><strong>Amarelo (5,0 a 7,4):</strong> Pesca moderada — condições razoáveis; observe vento e maré.</li>
+          <li><span class="dot vermelho"></span><strong>Vermelho (abaixo de 5,0):</strong> Desfavorável — água fora do padrão ideal no momento.</li>
+        </ul>
+      </div>
+
+      <div class="guia-item">
+        <h3>Como é avaliada a Qualidade da Água</h3>
+        <p>
+          A avaliação ambiental analisa em tempo real a <strong>Clorofila</strong> (quantidade de microalgas)
+          e a <strong>Turbidez</strong> (água limpa ou barrenta). O alerta sempre segue o pior dos dois indicadores:
+        </p>
+        <ul class="guia-list">
+          <li><span class="dot verde"></span><strong>Risco Baixo (Água Saudável):</strong> Clorofila até 10 µg/L e Turbidez até 15 NTU.</li>
+          <li><span class="dot amarelo"></span><strong>Risco Moderado (Atenção):</strong> Clorofila entre 10 e 20 µg/L ou Turbidez entre 15 e 30 NTU.</li>
+          <li><span class="dot vermelho"></span><strong>Risco Alto (Água em Alerta):</strong> Clorofila acima de 20 µg/L ou Turbidez acima de 30 NTU.</li>
+        </ul>
+      </div>
+
+      <div class="guia-item">
+        <h3>Temperatura da Água (°C)</h3>
+        <p>Influencia diretamente a chegada ou afastamento de cardumes. Águas entre 19,5 °C e 24,5 °C costumam favorecer a pesca na região costeira.</p>
+      </div>
+
+      <div class="guia-item">
+        <h3>Salinidade (psu)</h3>
+        <p>Mede a concentração de sal na água. Embora a média oceânica global seja 35 psu, a faixa costeira habitual fica entre 32,0 e 36,5 psu; chuvas fortes diluem a água (abaixo de 32 psu) e podem deslocar espécies marinhas para áreas mais fundas.</p>
+      </div>
+
+      <div class="guia-item">
+        <h3>Clorofila (µg/L)</h3>
+        <p>Indica a quantidade de microalgas. Em níveis equilibrados alimenta a cadeia marinha; em excesso, sinaliza eutrofização e risco para mariscos e peixes.</p>
+      </div>
+
+      <div class="guia-item">
+        <h3>Turbidez (NTU)</h3>
+        <p>Mostra se a água está clara ou barrenta. Valores altos indicam excesso de sedimentos ou matéria orgânica, reduzindo a visibilidade e prejudicando a vida marinha.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-boletim">Boletim</button>
+    <button class="nav-btn" data-tab="tab-graficos">Gráficos</button>
+    <button class="nav-btn" data-tab="tab-guia">Guia do Mar</button>
+  </nav>
+
+  <script>
+    const BOIA_PADRAO = "RJ-4";
+    let graficoPesca = null;
+    let graficoAmbiental = null;
+    let ultimoPayload = null;
+    let ultimaConsultaMs = null;
+    let intervaloSegundos = 300;
+    let atualizando = false;
+
+    function aplicarTema(escuro) {
+      document.body.classList.toggle("dark", escuro);
+      document.getElementById("btn-theme").textContent = escuro ? "☀️ Claro" : "🌙 Escuro";
+      localStorage.setItem("oceano_alerta_tema", escuro ? "dark" : "light");
+
+      if (ultimoPayload) {
+        const p = ultimoPayload.pesca;
+        const a = ultimoPayload.ambiental;
+        desenharGraficoPesca(p.serie_horas || [], p.serie_temp || [], p.serie_sal || []);
+        desenharGraficoAmbiental(a.serie_horas || p.serie_horas || [], a.serie_clorofila || [], a.serie_turbidez || []);
+      }
+    }
+
+    function coresGrafico() {
+      const escuro = document.body.classList.contains("dark");
+      return {
+        texto: escuro ? "#cbd5e1" : "#334155",
+        grade: escuro ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)",
+        temp: escuro ? "#f87171" : "#dc2626",
+        sal: escuro ? "#c084fc" : "#7c3aed",
+        chl: escuro ? "#4ade80" : "#15803d",
+        turb: escuro ? "#fbbf24" : "#d97706"
+      };
+    }
+
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      aplicarTema(!document.body.classList.contains("dark"));
+    });
+
+    aplicarTema(localStorage.getItem("oceano_alerta_tema") === "dark");
+
+    function formatarMinSeg(totalSeg) {
+      const m = String(Math.floor(totalSeg / 60)).padStart(2, "0");
+      const s = String(totalSeg % 60).padStart(2, "0");
+      return `${m}m ${s}s`;
+    }
+
+    function atualizarTimers() {
+      if (!ultimaConsultaMs) return;
+
+      const decorrido = Math.max(0, Math.floor((Date.now() - ultimaConsultaMs) / 1000));
+      const restante = Math.max(0, intervaloSegundos - decorrido);
+
+      document.getElementById("info-passado").textContent = `Atualizado há ${formatarMinSeg(decorrido)}`;
+      document.getElementById("info-proxima").textContent = atualizando
+        ? "Sincronizando..."
+        : `Próxima em ${formatarMinSeg(restante)}`;
+
+      if (restante === 0 && !atualizando) {
+        carregar(true);
+      }
+    }
+
+    setInterval(atualizarTimers, 1000);
+
+    function atualizarParamCard(cardId, valId, tagId, valor, status, cor) {
+      document.getElementById(cardId).className = `param-card ${cor || ""}`;
+      document.getElementById(valId).textContent = valor ?? "--";
+      const tag = document.getElementById(tagId);
+      tag.className = `param-tag ${cor || ""}`;
+      tag.textContent = status || "Indisponível";
+    }
+
+    function renderizar(data) {
+      ultimoPayload = data;
+      intervaloSegundos = data.intervalo_segundos || 300;
+      ultimaConsultaMs = data.consultado_epoch_ms || Date.now();
+      atualizarTimers();
+
+      const syncBox = document.getElementById("sync-box");
+      syncBox.classList.add("flash");
+      setTimeout(() => syncBox.classList.remove("flash"), 800);
+
+      document.getElementById("info-boia").textContent = data.boia_nome || "Boia SiMCosta RJ-4 — Ilha de Cotunduba";
+      document.getElementById("info-sensor").textContent =
+        `${data.ultima_leitura_boia} (${data.total_registros} leituras • +${data.novos_registros} novas)`;
+      document.getElementById("info-origem").textContent =
+        `Fonte: ${data.origem_dados} • Verificado: ${data.atualizado_em}`;
+
+      const p = data.pesca;
+      const a = data.ambiental;
+
+      atualizarParamCard("card-temp", "val-temp", "tag-temp", p.temp_atual, p.temp_status, p.temp_cor);
+      atualizarParamCard("card-sal", "val-sal", "tag-sal", p.sal_atual, p.sal_status, p.sal_cor);
+      atualizarParamCard("card-chl", "val-chl", "tag-chl", a.clorofila_atual, a.clorofila_status, a.clorofila_cor);
+      atualizarParamCard("card-turb", "val-turb", "tag-turb", a.turbidez_atual, a.turbidez_status, a.turbidez_cor);
+
+      document.getElementById("card-pesca").className = `card ${p.cor || ""}`;
+      const pillPesca = document.getElementById("pill-pesca");
+      pillPesca.className = `pill ${p.cor || ""}`;
+      pillPesca.textContent = p.status_pesca || "Indisponível";
+      document.getElementById("val-indice").textContent = `${p.indice ?? "--"} / 10`;
+      document.getElementById("txt-pesca").textContent = p.dica || p.erro || "";
+
+      document.getElementById("card-amb").className = `card ${a.cor || ""}`;
+      const pillAmb = document.getElementById("pill-amb");
+      pillAmb.className = `pill ${a.cor || ""}`;
+      pillAmb.textContent = a.risco ? `Risco ${a.risco}` : "Indisponível";
+      document.getElementById("val-status-amb").textContent = a.titulo_status || "--";
+      document.getElementById("txt-amb").textContent = a.alerta_comunidade || "";
+
+      desenharGraficoPesca(p.serie_horas || [], p.serie_temp || [], p.serie_sal || []);
+      desenharGraficoAmbiental(a.serie_horas || p.serie_horas || [], a.serie_clorofila || [], a.serie_turbidez || []);
+    }
+
+    async function carregar(forcar = false) {
+      if (atualizando) return;
+      atualizando = true;
+
+      const btn = document.getElementById("btn-atualizar");
+      btn.textContent = "Sinc...";
+      btn.disabled = true;
+      atualizarTimers();
+
+      try {
+        const res = await fetch(`/api/boletim?boia=${BOIA_PADRAO}&forcar=${forcar ? 1 : 0}`);
+        renderizar(await res.json());
+      } catch (err) {
+        document.getElementById("info-proxima").textContent = "Falha na rede";
+      } finally {
+        atualizando = false;
+        btn.textContent = "Atualizar";
+        btn.disabled = false;
+        atualizarTimers();
+      }
+    }
+
+    function desenharGraficoPesca(labels, temps, sals) {
+      const c = coresGrafico();
+      const ctx = document.getElementById("grafico-pesca").getContext("2d");
+      if (graficoPesca) graficoPesca.destroy();
+      graficoPesca = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Temperatura (°C)",
+              data: temps,
+              borderColor: c.temp,
+              backgroundColor: c.temp,
+              yAxisID: "yLeft",
+              tension: 0.35,
+              spanGaps: true
+            },
+            {
+              label: "Salinidade (psu)",
+              data: sals,
+              borderColor: c.sal,
+              backgroundColor: c.sal,
+              yAxisID: "yRight",
+              tension: 0.35,
+              spanGaps: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: c.texto } } },
+          scales: {
+            x: {
+              ticks: { color: c.texto, maxRotation: 45, autoSkip: true, maxTicksLimit: 10 },
+              grid: { color: c.grade }
+            },
+            yLeft: {
+              type: "linear",
+              position: "left",
+              title: { display: true, text: "°C", color: c.temp },
+              ticks: { color: c.temp },
+              grid: { color: c.grade }
+            },
+            yRight: {
+              type: "linear",
+              position: "right",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "psu", color: c.sal },
+              ticks: { color: c.sal }
+            }
+          }
+        }
+      });
+    }
+
+    function desenharGraficoAmbiental(labels, chls, turbs) {
+      const c = coresGrafico();
+      const ctx = document.getElementById("grafico-ambiental").getContext("2d");
+      if (graficoAmbiental) graficoAmbiental.destroy();
+      graficoAmbiental = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Clorofila (µg/L)",
+              data: chls,
+              borderColor: c.chl,
+              backgroundColor: c.chl,
+              yAxisID: "yLeft",
+              tension: 0.35,
+              spanGaps: true
+            },
+            {
+              label: "Turbidez (NTU)",
+              data: turbs,
+              borderColor: c.turb,
+              backgroundColor: c.turb,
+              yAxisID: "yRight",
+              tension: 0.35,
+              spanGaps: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: c.texto } } },
+          scales: {
+            x: {
+              ticks: { color: c.texto, maxRotation: 45, autoSkip: true, maxTicksLimit: 10 },
+              grid: { color: c.grade }
+            },
+            yLeft: {
+              type: "linear",
+              position: "left",
+              title: { display: true, text: "µg/L", color: c.chl },
+              ticks: { color: c.chl },
+              grid: { color: c.grade }
+            },
+            yRight: {
+              type: "linear",
+              position: "right",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "NTU", color: c.turb },
+              ticks: { color: c.turb }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById("input-csv").addEventListener("change", async (e) => {
+      const arquivo = e.target.files[0];
+      if (!arquivo) return;
+      const form = new FormData();
+      form.append("arquivo", arquivo);
+      form.append("boia", BOIA_PADRAO);
+      const res = await fetch("/api/importar-csv", { method: "POST", body: form });
+      const data = await res.json();
+      if (data.erro) alert(data.erro);
+      else renderizar(data);
+      e.target.value = "";
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+
+        if (btn.dataset.tab === "tab-graficos") {
+          if (graficoPesca) graficoPesca.resize();
+          if (graficoAmbiental) graficoAmbiental.resize();
+        }
+      });
+    });
+
+    document.getElementById("btn-atualizar").addEventListener("click", () => carregar(true));
+
+    carregar(true);
+  </script>
+</body>
+</html>
