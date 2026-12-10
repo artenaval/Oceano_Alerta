@@ -1,6 +1,6 @@
 import os
 import sqlite3
-
+import json
 
 class DBManager:
     def __init__(self, db_path="data/oceano_alerta.db"):
@@ -98,7 +98,28 @@ class DBManager:
             "total_leituras": total or 0,
             "ultima_leitura_boia": ultima or "--",
         }
+    def carregar_seed_se_vazio(self, boia_id="RJ-4", seed_path="data/seed_rj4.json"):
+        if not os.path.exists(seed_path):
+            return 0
 
+        cur = self.conn.cursor()
+        cur.execute(
+            """
+            SELECT COUNT(*)
+            FROM leitura_oceanografica
+            WHERE boia_id = ? AND flag_validacao IS NULL
+              AND (clorofila IS NOT NULL OR turbidez IS NOT NULL)
+            """,
+            (boia_id,),
+        )
+        if cur.fetchone()[0] > 0:
+            return 0
+
+        with open(seed_path, "r", encoding="utf-8") as f:
+            registros = json.load(f)
+
+        return self.inserir_leituras_em_lote(boia_id, registros)
+    
     def fechar_conexao(self):
         if self.conn:
             self.conn.close()
