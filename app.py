@@ -24,6 +24,9 @@ def inicializar_banco():
     db.criar_tabelas()
     info = SimcostaAPI.BOIAS[BOIA_ID]
     db.cadastrar_boia(BOIA_ID, info["nome"], info["lat"], info["lon"])
+    carregados = db.carregar_seed_se_vazio(BOIA_ID)
+    if carregados:
+        print(f"[Seed] {carregados} leituras históricas iniciais carregadas para {BOIA_ID}.")
     db.fechar_conexao()
 
 
