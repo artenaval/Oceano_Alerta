@@ -1,6 +1,6 @@
 # Oceano Alerta
 
-Aplicação web em Python + Flask para monitoramento oceanográfico em tempo real da boia **SiMCosta RJ-4 (Ponta D'Areia / Niterói)** — com suporte à **RJ-3 (Baía de Guanabara)** — voltada ao apoio à pesca artesanal e à qualidade da água (**ODS 14 — Vida na Água**, Atividade Extensionista II UNINTER).
+Aplicação web em Python + Flask para monitoramento oceanográfico em tempo real da boia **SiMCosta RJ-4 (Ponta D'Areia / Niterói)** — voltada ao apoio à pesca artesanal e à qualidade da água (**ODS 14 — Vida na Água**, Atividade Extensionista III UNINTER).
 
 ## Parâmetros Monitorados (Tempo Real)
 * **Temperatura da Água (CTD — °C)** e **Salinidade (psu)**: alimentam os cards individuais e o **Semáforo de Pesca (0 a 10)**.
