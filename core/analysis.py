@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 
 
 class AnalisadorPesca:
@@ -7,11 +8,10 @@ class AnalisadorPesca:
     def __init__(self, db_path="data/oceano_alerta.db"):
         self.db_path = db_path
         self.temp_ideal = 21.5
-        self.sal_ideal = 35.0  # Referência média oceânica global (psu)
+        self.sal_ideal = 35.0
         self.peso_temp = 0.7
         self.peso_sal = 0.3
 
-        # Faixas costeiras calibradas para Niterói / Baía de Guanabara (psu)
         self.sal_normal_min = 32.0
         self.sal_normal_max = 36.5
         self.sal_diluida_limite = 29.0
@@ -35,11 +35,6 @@ class AnalisadorPesca:
         return "Atípica", "vermelho"
 
     def _classificar_sal(self, sals):
-        """
-        Avalia a salinidade atual considerando:
-        1) Faixas costeiras locais (evitando tratar qualquer valor < 35 psu como anomalia);
-        2) Persistência nas últimas leituras (até 3 pontos) para não disparar por pico isolado/maré.
-        """
         if not sals or sals[-1] is None:
             return (
                 "Indisponível",
@@ -158,7 +153,7 @@ class AnalisadorPesca:
 
 
 class AnalisadorAmbiental:
-    """Avalia Clorofila (µg/L) e Turbidez (NTU) exclusivamente pela leitura mais recente (tempo real)."""
+    """Avalia Clorofila (µg/L) e Turbidez (NTU) pela leitura mais recente e informa o horário de atualização."""
 
     def __init__(self, db_path="data/oceano_alerta.db"):
         self.db_path = db_path
@@ -166,6 +161,18 @@ class AnalisadorAmbiental:
         self.limite_chl_alerta = 20.0    # µg/L
         self.limite_turb_atencao = 15.0  # NTU
         self.limite_turb_alerta = 30.0   # NTU
+
+    @staticmethod
+    def _formatar_data_br(data_iso):
+        if not data_iso:
+            return "--"
+        texto = str(data_iso).strip().replace("T", " ")
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.strptime(texto[:19], fmt).strftime("%d/%m/%Y %H:%M")
+            except ValueError:
+                continue
+        return texto
 
     def _classificar_clorofila(self, chl):
         if chl is None:
@@ -204,21 +211,27 @@ class AnalisadorAmbiental:
                 "clorofila_atual": "--",
                 "clorofila_status": "Indisponível",
                 "clorofila_cor": "amarelo",
+                "clorofila_data": "--",
                 "turbidez_atual": "--",
                 "turbidez_status": "Indisponível",
                 "turbidez_cor": "amarelo",
+                "turbidez_data": "--",
                 "alerta_comunidade": "Dados de clorofila e turbidez indisponíveis no momento.",
+                "ultima_leitura_ambiental": "--",
                 "serie_horas": [],
                 "serie_clorofila": [],
                 "serie_turbidez": [],
             }
 
         leituras.reverse()
-        chls = [r[1] for r in leituras if r[1] is not None]
-        turbs = [r[2] for r in leituras if r[2] is not None]
+        chls = [(r[0], r[1]) for r in leituras if r[1] is not None]
+        turbs = [(r[0], r[2]) for r in leituras if r[2] is not None]
 
-        clorofila_atual = chls[-1] if chls else None
-        turbidez_atual = turbs[-1] if turbs else None
+        ultima_data_ambiental = self._formatar_data_br(leituras[-1][0])
+        clorofila_atual = chls[-1][1] if chls else None
+        clorofila_data = self._formatar_data_br(chls[-1][0]) if chls else "--"
+        turbidez_atual = turbs[-1][1] if turbs else None
+        turbidez_data = self._formatar_data_br(turbs[-1][0]) if turbs else "--"
 
         chl_status, chl_cor = self._classificar_clorofila(clorofila_atual)
         turb_status, turb_cor = self._classificar_turbidez(turbidez_atual)
@@ -243,10 +256,13 @@ class AnalisadorAmbiental:
             "clorofila_atual": round(clorofila_atual, 2) if clorofila_atual is not None else "--",
             "clorofila_status": chl_status,
             "clorofila_cor": chl_cor,
+            "clorofila_data": clorofila_data,
             "turbidez_atual": round(turbidez_atual, 2) if turbidez_atual is not None else "--",
             "turbidez_status": turb_status,
             "turbidez_cor": turb_cor,
+            "turbidez_data": turbidez_data,
             "alerta_comunidade": msg,
+            "ultima_leitura_ambiental": ultima_data_ambiental,
             "serie_horas": [r[0][11:16] for r in leituras],
             "serie_clorofila": [r[1] for r in leituras],
             "serie_turbidez": [r[2] for r in leituras],
