@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#052e22">
   <title>Oceano Alerta • Boia RJ-4 Cotunduba</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -265,6 +266,12 @@
     .param-tag.amarelo { background: var(--amarelo); }
     .param-tag.vermelho { background: var(--vermelho); }
 
+    .param-date {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
     /* Cards de diagnóstico abaixo */
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 
@@ -291,6 +298,7 @@
 
     .big { font-size: 2.1rem; font-weight: 900; color: var(--heading); margin: 10px 0 6px; }
     .desc { font-size: 0.94rem; line-height: 1.45; color: var(--text); }
+    .meta-date { margin-top: 8px; font-size: 0.78rem; color: var(--muted); }
 
     /* Painéis empilhados de gráficos */
     .charts-stack { display: flex; flex-direction: column; gap: 14px; }
@@ -426,12 +434,14 @@
           <div class="param-title">Clorofila</div>
           <div class="param-value"><span id="val-chl">--</span> <small>µg/L</small></div>
           <span class="param-tag" id="tag-chl">--</span>
+          <div class="param-date" id="date-chl">Atualizado: --</div>
         </article>
 
         <article class="param-card" id="card-turb">
           <div class="param-title">Turbidez</div>
           <div class="param-value"><span id="val-turb">--</span> <small>NTU</small></div>
           <span class="param-tag" id="tag-turb">--</span>
+          <div class="param-date" id="date-turb">Atualizado: --</div>
         </article>
       </div>
 
@@ -448,6 +458,7 @@
           <div class="pill" id="pill-amb">--</div>
           <div class="big" id="val-status-amb">--</div>
           <p class="desc" id="txt-amb">Carregando leitura atual de clorofila e turbidez...</p>
+          <p class="meta-date" id="txt-amb-data">Última medição de Clorofila/Turbidez: --</p>
         </article>
       </div>
     </section>
@@ -547,8 +558,8 @@
       localStorage.setItem("oceano_alerta_tema", escuro ? "dark" : "light");
 
       if (ultimoPayload) {
-        const p = ultimoPayload.pesca;
-        const a = ultimoPayload.ambiental;
+        const p = ultimoPayload.pesca || {};
+        const a = ultimoPayload.ambiental || {};
         desenharGraficoPesca(p.serie_horas || [], p.serie_temp || [], p.serie_sal || []);
         desenharGraficoAmbiental(a.serie_horas || p.serie_horas || [], a.serie_clorofila || [], a.serie_turbidez || []);
       }
@@ -620,13 +631,19 @@
       document.getElementById("info-origem").textContent =
         `Fonte: ${data.origem_dados} • Verificado: ${data.atualizado_em}`;
 
-      const p = data.pesca;
-      const a = data.ambiental;
+      const p = data.pesca || {};
+      const a = data.ambiental || {};
 
       atualizarParamCard("card-temp", "val-temp", "tag-temp", p.temp_atual, p.temp_status, p.temp_cor);
       atualizarParamCard("card-sal", "val-sal", "tag-sal", p.sal_atual, p.sal_status, p.sal_cor);
       atualizarParamCard("card-chl", "val-chl", "tag-chl", a.clorofila_atual, a.clorofila_status, a.clorofila_cor);
       atualizarParamCard("card-turb", "val-turb", "tag-turb", a.turbidez_atual, a.turbidez_status, a.turbidez_cor);
+
+      const dateChl = document.getElementById("date-chl");
+      if (dateChl) dateChl.textContent = `Atualizado: ${a.clorofila_data || "--"}`;
+
+      const dateTurb = document.getElementById("date-turb");
+      if (dateTurb) dateTurb.textContent = `Atualizado: ${a.turbidez_data || "--"}`;
 
       document.getElementById("card-pesca").className = `card ${p.cor || ""}`;
       const pillPesca = document.getElementById("pill-pesca");
@@ -641,6 +658,11 @@
       pillAmb.textContent = a.risco ? `Risco ${a.risco}` : "Indisponível";
       document.getElementById("val-status-amb").textContent = a.titulo_status || "--";
       document.getElementById("txt-amb").textContent = a.alerta_comunidade || "";
+
+      const ambDataEl = document.getElementById("txt-amb-data");
+      if (ambDataEl) {
+        ambDataEl.textContent = `Última medição de Clorofila/Turbidez: ${a.ultima_leitura_ambiental || "--"}`;
+      }
 
       desenharGraficoPesca(p.serie_horas || [], p.serie_temp || [], p.serie_sal || []);
       desenharGraficoAmbiental(a.serie_horas || p.serie_horas || [], a.serie_clorofila || [], a.serie_turbidez || []);
@@ -657,6 +679,7 @@
 
       try {
         const res = await fetch(`/api/boletim?boia=${BOIA_PADRAO}&forcar=${forcar ? 1 : 0}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         renderizar(await res.json());
       } catch (err) {
         document.getElementById("info-proxima").textContent = "Falha na rede";
