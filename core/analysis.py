@@ -1,5 +1,34 @@
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+FUSO_BRASILIA = timezone(timedelta(hours=-3))
+
+
+def _utc_para_brasilia(data_iso):
+    if not data_iso:
+        return None
+    texto = str(data_iso).strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            dt_utc = datetime.strptime(texto[:19], fmt).replace(tzinfo=timezone.utc)
+            return dt_utc.astimezone(FUSO_BRASILIA)
+        except ValueError:
+            continue
+    return None
+
+
+def _formatar_data_br(data_iso):
+    dt_br = _utc_para_brasilia(data_iso)
+    if dt_br:
+        return dt_br.strftime("%d/%m/%Y %H:%M")
+    return str(data_iso) if data_iso else "--"
+
+
+def _formatar_hora_br(data_iso):
+    dt_br = _utc_para_brasilia(data_iso)
+    if dt_br:
+        return dt_br.strftime("%H:%M")
+    return str(data_iso)[11:16] if data_iso else "--"
 
 
 class AnalisadorPesca:
@@ -146,14 +175,14 @@ class AnalisadorPesca:
             "sal_status": sal_status,
             "sal_cor": sal_cor,
             "sal_explicacao": sal_explicacao,
-            "serie_horas": [r[0][11:16] for r in leituras],
+            "serie_horas": [_formatar_hora_br(r[0]) for r in leituras],
             "serie_temp": [r[1] for r in leituras],
             "serie_sal": [r[2] for r in leituras],
         }
 
 
 class AnalisadorAmbiental:
-    """Avalia Clorofila (µg/L) e Turbidez (NTU) pela leitura mais recente e informa o horário de atualização."""
+    """Avalia Clorofila (µg/L) e Turbidez (NTU) pela leitura mais recente e informa o horário em Brasília."""
 
     def __init__(self, db_path="data/oceano_alerta.db"):
         self.db_path = db_path
@@ -161,18 +190,6 @@ class AnalisadorAmbiental:
         self.limite_chl_alerta = 20.0    # µg/L
         self.limite_turb_atencao = 15.0  # NTU
         self.limite_turb_alerta = 30.0   # NTU
-
-    @staticmethod
-    def _formatar_data_br(data_iso):
-        if not data_iso:
-            return "--"
-        texto = str(data_iso).strip().replace("T", " ")
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
-            try:
-                return datetime.strptime(texto[:19], fmt).strftime("%d/%m/%Y %H:%M")
-            except ValueError:
-                continue
-        return texto
 
     def _classificar_clorofila(self, chl):
         if chl is None:
@@ -227,11 +244,11 @@ class AnalisadorAmbiental:
         chls = [(r[0], r[1]) for r in leituras if r[1] is not None]
         turbs = [(r[0], r[2]) for r in leituras if r[2] is not None]
 
-        ultima_data_ambiental = self._formatar_data_br(leituras[-1][0])
+        ultima_data_ambiental = _formatar_data_br(leituras[-1][0])
         clorofila_atual = chls[-1][1] if chls else None
-        clorofila_data = self._formatar_data_br(chls[-1][0]) if chls else "--"
+        clorofila_data = _formatar_data_br(chls[-1][0]) if chls else "--"
         turbidez_atual = turbs[-1][1] if turbs else None
-        turbidez_data = self._formatar_data_br(turbs[-1][0]) if turbs else "--"
+        turbidez_data = _formatar_data_br(turbs[-1][0]) if turbs else "--"
 
         chl_status, chl_cor = self._classificar_clorofila(clorofila_atual)
         turb_status, turb_cor = self._classificar_turbidez(turbidez_atual)
@@ -263,7 +280,7 @@ class AnalisadorAmbiental:
             "turbidez_data": turbidez_data,
             "alerta_comunidade": msg,
             "ultima_leitura_ambiental": ultima_data_ambiental,
-            "serie_horas": [r[0][11:16] for r in leituras],
+            "serie_horas": [_formatar_hora_br(r[0]) for r in leituras],
             "serie_clorofila": [r[1] for r in leituras],
             "serie_turbidez": [r[2] for r in leituras],
         }
