@@ -1,7 +1,7 @@
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Flask, jsonify, render_template, request
 
 from core.adapter import SimcostaAdapter
@@ -12,6 +12,7 @@ from core.proxy import SimcostaAPI, SimcostaProxy
 BOIA_ID = "RJ-4"
 INTERVALO_ATUALIZACAO_SEG = 300  # 5 minutos
 DB_PATH = "data/oceano_alerta.db"
+FUSO_BRASILIA = timezone(timedelta(hours=-3))
 
 app = Flask(__name__)
 proxy = SimcostaProxy(ttl_segundos=INTERVALO_ATUALIZACAO_SEG)
@@ -54,11 +55,11 @@ def sincronizar_boia(forcar=False):
         resumo = db.obter_resumo_boia(BOIA_ID)
         db.fechar_conexao()
 
-        hora_agora = datetime.now().strftime("%H:%M:%S")
+        hora_agora = datetime.now(FUSO_BRASILIA).strftime("%H:%M:%S")
         print(
-            f"[Sync {hora_agora}] Boia {BOIA_ID} ({origem}) -> "
+            f"[Sync {hora_agora} BRT] Boia {BOIA_ID} ({origem}) -> "
             f"+{novos} novas | Total: {resumo['total_leituras']} | "
-            f"Última medição: {resumo['ultima_leitura_boia']}"
+            f"Última medição: {_formatar_data_br(resumo['ultima_leitura_boia'])}"
         )
 
         return origem, consultado_epoch, novos, resumo
@@ -126,7 +127,7 @@ def api_importar_csv():
         resumo = db.obter_resumo_boia(BOIA_ID)
         db.fechar_conexao()
 
-    agora_epoch = datetime.now().timestamp()
+    agora_epoch = time.time()
     return jsonify(
         _montar_resposta(
             f"CSV SiMCosta ({len(dados_limpos)} linhas lidas)",
@@ -140,16 +141,19 @@ def api_importar_csv():
 def _formatar_data_br(data_iso):
     if not data_iso or data_iso == "--":
         return "--"
-    try:
-        dt = datetime.strptime(str(data_iso)[:19], "%Y-%m-%d %H:%M:%S")
-        return dt.strftime("%d/%m/%Y %H:%M")
-    except ValueError:
-        return str(data_iso)
+    texto = str(data_iso).strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            dt_utc = datetime.strptime(texto[:19], fmt).replace(tzinfo=timezone.utc)
+            return dt_utc.astimezone(FUSO_BRASILIA).strftime("%d/%m/%Y %H:%M")
+        except ValueError:
+            continue
+    return texto
 
 
 def _montar_resposta(origem, consultado_epoch, novos, resumo):
     info = SimcostaAPI.BOIAS[BOIA_ID]
-    dt_consulta = datetime.fromtimestamp(consultado_epoch)
+    dt_consulta = datetime.fromtimestamp(consultado_epoch, tz=FUSO_BRASILIA)
 
     return {
         "boia_id": BOIA_ID,
